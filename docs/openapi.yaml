@@ -1,1 +1,330 @@
-# TODO: OpenAPI contract
+openapi: 3.0.3
+info:
+  title: ATF To-Do API
+  version: 1.0.0
+  description: |
+    Backend contract for the ATF warm-up to-do list app (Next.js route handlers on Vercel).
+
+    Rules that apply to every endpoint except signup and login:
+    - The caller must be signed in (session cookie). Otherwise the API returns 401.
+    - A user can only touch their own lists and items. Requests for another user's
+      list or item return 404, so ids never leak that a resource exists.
+    - All bodies are JSON. All errors use the Error schema.
+servers:
+  - url: /api
+tags:
+  - name: Auth
+  - name: Lists
+  - name: Items
+
+paths:
+  /auth/signup:
+    post:
+      tags: [Auth]
+      summary: Create an account and sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '201':
+          description: Account created. Session cookie is set.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409':
+          description: An account with this email already exists.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: { code: email_taken, message: An account with this email already exists. }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200':
+          description: Signed in. Session cookie is set.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401':
+          description: Wrong email or password. The message never says which one is wrong.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: { code: invalid_credentials, message: Email or password is incorrect. }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Sign out and clear the session cookie
+      security: [{ cookieAuth: [] }]
+      responses:
+        '204': { description: Signed out. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user. The UI calls this on page load to restore the session.
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: The signed-in user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /lists:
+    get:
+      tags: [Lists]
+      summary: All of the signed-in user's lists, each with its open-item count
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: The user's lists, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/List' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Lists]
+      summary: Create a list
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ListInput' }
+      responses:
+        '201':
+          description: List created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/List' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /lists/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Lists]
+      summary: One list
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/List' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Lists]
+      summary: Rename a list
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ListInput' }
+      responses:
+        '200':
+          description: List renamed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/List' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Lists]
+      summary: Delete a list and all its items. The UI must ask for confirmation first.
+      security: [{ cookieAuth: [] }]
+      responses:
+        '204': { description: List deleted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /lists/{id}/items:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Items]
+      summary: Items in a list, open items first, then done items
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: The list's items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Item' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Items]
+      summary: Add an item to a list
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ItemInput' }
+      responses:
+        '201':
+          description: Item created, not done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /items/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Items]
+      summary: Edit an item's text and/or mark it done or not done
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ItemUpdate' }
+      responses:
+        '200':
+          description: Item updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Items]
+      summary: Delete an item
+      security: [{ cookieAuth: [] }]
+      responses:
+        '204': { description: Item deleted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+      description: HttpOnly, Secure, SameSite=Lax session cookie set by signup and login.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    ValidationError:
+      description: Missing or invalid fields. `fields` names each problem so the UI can show it.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: validation_error
+              message: Some fields are invalid.
+              fields: { email: Email is required., password: Password must be at least 8 characters. }
+    Unauthorized:
+      description: Not signed in. The UI sends the user to the login page.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: unauthorized, message: Please sign in. }
+    NotFound:
+      description: No such resource, or it belongs to another user.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: not_found, message: Not found. }
+
+  schemas:
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, example: judge@example.com }
+        password: { type: string, minLength: 8, maxLength: 72, writeOnly: true }
+    User:
+      type: object
+      required: [id, email]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+    ListInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100, example: Groceries }
+    List:
+      type: object
+      required: [id, name, open_count, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        open_count: { type: integer, minimum: 0, description: Number of items not yet done. }
+        created_at: { type: string, format: date-time }
+    ItemInput:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 500, example: Buy milk }
+    ItemUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        text: { type: string, minLength: 1, maxLength: 500 }
+        done: { type: boolean }
+    Item:
+      type: object
+      required: [id, list_id, text, done, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        list_id: { type: string, format: uuid }
+        text: { type: string }
+        done: { type: boolean }
+        created_at: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: validation_error }
+            message: { type: string }
+            fields:
+              type: object
+              additionalProperties: { type: string }
