@@ -1,3 +1,5 @@
+import { unstable_rethrow } from 'next/navigation';
+
 export type ErrorCode =
   | 'validation_error'
   | 'unauthorized'
@@ -45,6 +47,7 @@ export function errorResponse(err: unknown): Response {
     if (err.fields) error.fields = err.fields;
     return Response.json({ error }, { status: err.status });
   }
+  unstable_rethrow(err);
   console.error(err);
   return Response.json(
     { error: { code: 'internal_error', message: 'Something went wrong.' } },
