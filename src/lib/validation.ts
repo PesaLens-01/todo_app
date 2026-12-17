@@ -57,6 +57,23 @@ function checkText(body: Body, key: string, label: string, max: number, fields: 
   return value;
 }
 
+function isRealDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+function checkDueDate(value: unknown, fields: Fields): string | null {
+  if (value === null) return null;
+  if (typeof value === 'string' && isRealDate(value)) return value;
+  fields.due_date = 'Due date must be a real date like 2026-12-31.';
+  return null;
+}
+
 function throwIfInvalid(fields: Fields) {
   if (Object.keys(fields).length > 0) throw validationError(fields);
 }
@@ -97,13 +114,14 @@ export function validateListInput(body: Body) {
 export function validateItemInput(body: Body) {
   const fields: Fields = {};
   const text = checkText(body, 'text', 'Item text', LIMITS.itemTextMax, fields);
+  const due_date = 'due_date' in body ? checkDueDate(body.due_date, fields) : null;
   throwIfInvalid(fields);
-  return { text };
+  return { text, due_date };
 }
 
 export function validateItemUpdate(body: Body) {
   const fields: Fields = {};
-  const update: { text?: string; done?: boolean } = {};
+  const update: { text?: string; done?: boolean; due_date?: string | null } = {};
 
   if ('text' in body) {
     update.text = checkText(body, 'text', 'Item text', LIMITS.itemTextMax, fields);
@@ -112,9 +130,22 @@ export function validateItemUpdate(body: Body) {
     if (typeof body.done === 'boolean') update.done = body.done;
     else fields.done = 'Done must be true or false.';
   }
-  if (!('text' in body) && !('done' in body)) {
-    fields.body = 'Send text, done, or both.';
+  if ('due_date' in body) update.due_date = checkDueDate(body.due_date, fields);
+  if (!('text' in body) && !('done' in body) && !('due_date' in body)) {
+    fields.body = 'Send text, done, due_date, or a mix of them.';
   }
   throwIfInvalid(fields);
   return update;
+}
+
+export function validateOrder(body: Body) {
+  const ids = body.item_ids;
+  if (!Array.isArray(ids) || !ids.every(isUuid)) {
+    throw validationError({ item_ids: 'item_ids must be a list of item ids.' });
+  }
+  const itemIds = ids.map((id) => id.toLowerCase());
+  if (new Set(itemIds).size !== itemIds.length) {
+    throw validationError({ item_ids: 'Each item id may appear only once.' });
+  }
+  return { item_ids: itemIds };
 }

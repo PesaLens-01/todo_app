@@ -7,6 +7,7 @@ import {
   validateItemUpdate,
   validateListInput,
   validateLogin,
+  validateOrder,
   validateSignup,
 } from '@/lib/validation';
 
@@ -94,7 +95,7 @@ describe('validateItemUpdate', () => {
   });
 
   it('needs at least one field', () => {
-    expect(fieldsOf(() => validateItemUpdate({})).body).toMatch(/text, done, or both/);
+    expect(fieldsOf(() => validateItemUpdate({})).body).toMatch(/text, done, due_date/);
   });
 
   it('rejects a done value that is not a boolean', () => {
@@ -149,5 +150,41 @@ describe('errorResponse', () => {
     console.error = log;
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain('hunter2');
+  });
+});
+
+describe('due dates', () => {
+  it('accepts a real date and treats a missing one as null', () => {
+    expect(validateItemInput({ text: 'a', due_date: '2026-12-31' }).due_date).toBe('2026-12-31');
+    expect(validateItemInput({ text: 'a' }).due_date).toBeNull();
+    expect(validateItemInput({ text: 'a', due_date: null }).due_date).toBeNull();
+  });
+
+  it('rejects impossible dates and other formats', () => {
+    for (const bad of ['2026-02-30', '2026-13-01', '31/12/2026', 'tomorrow', 20261231, '']) {
+      const fields = fieldsOf(() => validateItemInput({ text: 'a', due_date: bad }));
+      expect(fields.due_date).toMatch(/real date/);
+    }
+  });
+
+  it('lets an update clear the date with null', () => {
+    expect(validateItemUpdate({ due_date: null })).toEqual({ due_date: null });
+    expect(validateItemUpdate({ due_date: '2026-01-05' })).toEqual({ due_date: '2026-01-05' });
+  });
+});
+
+describe('validateOrder', () => {
+  const a = '123e4567-e89b-42d3-a456-426614174000';
+  const b = '123e4567-e89b-42d3-a456-426614174001';
+
+  it('accepts a list of ids, including an empty one', () => {
+    expect(validateOrder({ item_ids: [a, b] }).item_ids).toEqual([a, b]);
+    expect(validateOrder({ item_ids: [] }).item_ids).toEqual([]);
+  });
+
+  it('rejects non-lists, bad ids and duplicates', () => {
+    expect(fieldsOf(() => validateOrder({})).item_ids).toMatch(/list of item ids/);
+    expect(fieldsOf(() => validateOrder({ item_ids: [a, 'x'] })).item_ids).toMatch(/list of item ids/);
+    expect(fieldsOf(() => validateOrder({ item_ids: [a, a.toUpperCase()] })).item_ids).toMatch(/only once/);
   });
 });

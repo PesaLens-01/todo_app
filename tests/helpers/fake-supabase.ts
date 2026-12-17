@@ -7,6 +7,7 @@ class Query implements PromiseLike<{ data: any; error: any }> {
   private filters: [string, unknown][] = [];
   private sorts: { column: string; ascending: boolean }[] = [];
   private returning = false;
+  private max: number | null = null;
   private mode: 'many' | 'one' | 'maybe' = 'many';
 
   constructor(private world: FakeWorld, private table: string) {}
@@ -37,6 +38,10 @@ class Query implements PromiseLike<{ data: any; error: any }> {
     this.sorts.push({ column, ascending: opts.ascending });
     return this;
   }
+  limit(count: number) {
+    this.max = count;
+    return this;
+  }
   single() {
     this.mode = 'one';
     return this;
@@ -62,7 +67,7 @@ class Query implements PromiseLike<{ data: any; error: any }> {
       const row = {
         id: this.world.newId(),
         created_at: this.world.tick(),
-        ...(this.table === 'items' ? { done: false } : {}),
+        ...(this.table === 'items' ? { done: false, due_date: null, position: 0 } : {}),
         ...this.payload,
       };
       rows.push(row);
@@ -90,6 +95,7 @@ class Query implements PromiseLike<{ data: any; error: any }> {
       });
     }
 
+    if (this.max !== null) result = result.slice(0, this.max);
     const copies = result.map((row) => ({ ...row }));
     if (this.action !== 'select' && !this.returning) return { data: null, error: null };
     if (this.mode === 'many') return { data: copies, error: null };
@@ -136,6 +142,22 @@ export class FakeWorld {
 
     return {
       from: (table: string) => new Query(world, table),
+      async rpc(name: string, args: { p_list_id: string; p_item_ids: string[] }) {
+        if (name !== 'reorder_items') return { data: null, error: { message: `unknown function ${name}` } };
+        const mine = world.tables.items.filter(
+          (i) => i.list_id === args.p_list_id && i.user_id === world.currentUserId,
+        );
+        const ids = args.p_item_ids;
+        const same =
+          ids.length === mine.length &&
+          new Set(ids).size === ids.length &&
+          ids.every((id) => mine.some((i) => i.id === id));
+        if (!same) return { data: null, error: { message: 'order_mismatch' } };
+        ids.forEach((id, index) => {
+          mine.find((i) => i.id === id)!.position = index + 1;
+        });
+        return { data: null, error: null };
+      },
       auth: {
         async signUp({ email, password }: { email: string; password: string }) {
           if (world.users.some((u) => u.email === email)) {

@@ -3,7 +3,8 @@ import { request, withId, world } from '../helpers/api';
 import { POST as logout } from '@/app/api/auth/logout/route';
 import { POST as signup } from '@/app/api/auth/signup/route';
 import { DELETE as removeItem, PATCH as updateItem } from '@/app/api/items/[id]/route';
-import { GET as getItems, POST as addItem } from '@/app/api/lists/[id]/items/route';
+import { DELETE as clearDone, GET as getItems, POST as addItem } from '@/app/api/lists/[id]/items/route';
+import { PUT as reorder } from '@/app/api/lists/[id]/items/order/route';
 import { DELETE as removeList, GET as getList, PATCH as renameList } from '@/app/api/lists/[id]/route';
 import { GET as getLists, POST as createList } from '@/app/api/lists/route';
 
@@ -42,6 +43,22 @@ describe('another user', () => {
     expect((await removeItem(request('DELETE'), withId(itemId))).status).toBe(404);
   });
 
+  it('cannot reorder or clear completed items on someone else\'s list', async () => {
+    const reordered = await reorder(request('PUT', { item_ids: [itemId] }), withId(listId));
+    const cleared = await clearDone(
+      new Request('http://localhost/x?done=true', { method: 'DELETE' }),
+      withId(listId),
+    );
+    expect(reordered.status).toBe(404);
+    expect(cleared.status).toBe(404);
+  });
+
+  it('cannot set a due date on someone else\'s item', async () => {
+    const res = await updateItem(request('PATCH', { due_date: '2026-12-31' }), withId(itemId));
+    expect(res.status).toBe(404);
+    expect(world.tables.items[0].due_date).toBeNull();
+  });
+
   it('leaves the original data untouched after all those attempts', async () => {
     await renameList(request('PATCH', { name: 'Mine now' }), withId(listId));
     await removeList(request('DELETE'), withId(listId));
@@ -69,7 +86,9 @@ describe('signed-out visitor', () => {
       addItem(request('POST', { text: 'x' }), withId(listId)),
       updateItem(request('PATCH', { done: true }), withId(itemId)),
       removeItem(request('DELETE'), withId(itemId)),
+      reorder(request('PUT', { item_ids: [itemId] }), withId(listId)),
+      clearDone(new Request('http://localhost/x?done=true', { method: 'DELETE' }), withId(listId)),
     ]);
-    expect(responses.map((r) => r.status)).toEqual(Array(9).fill(401));
+    expect(responses.map((r) => r.status)).toEqual(Array(11).fill(401));
   });
 });

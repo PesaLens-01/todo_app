@@ -1,4 +1,4 @@
-import { notFound } from './errors';
+import { notFound, validationError } from './errors';
 import type { Supabase } from './supabase';
 
 export type ListRow = { id: string; name: string; created_at: string };
@@ -8,11 +8,12 @@ export type Item = {
   list_id: string;
   text: string;
   done: boolean;
+  due_date: string | null;
   created_at: string;
 };
 
 const LIST_COLUMNS = 'id, name, created_at';
-const ITEM_COLUMNS = 'id, list_id, text, done, created_at';
+const ITEM_COLUMNS = 'id, list_id, text, done, due_date, created_at';
 
 function unwrap<T>(result: { data: T; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
@@ -95,6 +96,7 @@ export async function listItems(sb: Supabase, userId: string, listId: string): P
       .eq('list_id', listId)
       .eq('user_id', userId)
       .order('done', { ascending: true })
+      .order('position', { ascending: true })
       .order('created_at', { ascending: true }),
   ) as Item[];
 }
@@ -103,13 +105,30 @@ export async function createItem(
   sb: Supabase,
   userId: string,
   listId: string,
-  text: string,
+  input: { text: string; due_date: string | null },
 ): Promise<Item> {
   await findList(sb, userId, listId);
+  const last = unwrap(
+    await sb
+      .from('items')
+      .select('position')
+      .eq('list_id', listId)
+      .eq('user_id', userId)
+      .order('position', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ) as { position: number } | null;
+
   return unwrap(
     await sb
       .from('items')
-      .insert({ list_id: listId, user_id: userId, text })
+      .insert({
+        list_id: listId,
+        user_id: userId,
+        text: input.text,
+        due_date: input.due_date,
+        position: (last?.position ?? 0) + 1,
+      })
       .select(ITEM_COLUMNS)
       .single(),
   ) as Item;
@@ -119,7 +138,7 @@ export async function updateItem(
   sb: Supabase,
   userId: string,
   id: string,
-  patch: { text?: string; done?: boolean },
+  patch: { text?: string; done?: boolean; due_date?: string | null },
 ): Promise<Item> {
   const row = unwrap(
     await sb
@@ -139,4 +158,28 @@ export async function deleteItem(sb: Supabase, userId: string, id: string) {
     await sb.from('items').delete().eq('id', id).eq('user_id', userId).select('id'),
   ) as { id: string }[];
   if (rows.length === 0) throw notFound();
+}
+
+export async function reorderItems(sb: Supabase, userId: string, listId: string, itemIds: string[]) {
+  await findList(sb, userId, listId);
+  const { error } = await sb.rpc('reorder_items', { p_list_id: listId, p_item_ids: itemIds });
+  if (!error) return;
+  if (error.message.includes('order_mismatch')) {
+    throw validationError({ item_ids: 'The order must include every item in the list exactly once.' });
+  }
+  throw new Error(error.message);
+}
+
+export async function clearCompleted(sb: Supabase, userId: string, listId: string) {
+  await findList(sb, userId, listId);
+  const rows = unwrap(
+    await sb
+      .from('items')
+      .delete()
+      .eq('list_id', listId)
+      .eq('user_id', userId)
+      .eq('done', true)
+      .select('id'),
+  ) as { id: string }[];
+  return rows.length;
 }

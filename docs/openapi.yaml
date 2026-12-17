@@ -167,7 +167,7 @@ paths:
       - $ref: '#/components/parameters/Id'
     get:
       tags: [Items]
-      summary: Items in a list, open items first, then done items
+      summary: Items in a list. Open items come first, then done items, each group in the saved order.
       security: [{ cookieAuth: [] }]
       responses:
         '200':
@@ -194,6 +194,55 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    delete:
+      tags: [Items]
+      summary: Clear completed. Deletes every done item in the list.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - name: done
+          in: query
+          required: true
+          description: Must be true. Without it the request is refused, so a stray call cannot empty the list.
+          schema: { type: boolean, enum: [true] }
+      responses:
+        '200':
+          description: How many items were deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted: { type: integer, minimum: 0 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /lists/{id}/items/order:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Items]
+      summary: Save the order of a list's items after drag and drop
+      description: Send every item id in the list, once each, in the new order. The save is all or nothing.
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item_ids]
+              properties:
+                item_ids:
+                  type: array
+                  items: { type: string, format: uuid }
+      responses:
+        '204': { description: Order saved. }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -300,20 +349,29 @@ components:
       required: [text]
       properties:
         text: { type: string, minLength: 1, maxLength: 500, example: Buy milk }
+        due_date: { $ref: '#/components/schemas/DueDate' }
     ItemUpdate:
       type: object
       minProperties: 1
       properties:
         text: { type: string, minLength: 1, maxLength: 500 }
         done: { type: boolean }
+        due_date: { $ref: '#/components/schemas/DueDate' }
+    DueDate:
+      type: string
+      format: date
+      nullable: true
+      example: '2026-12-31'
+      description: A calendar date, or null for no due date. The UI decides what counts as overdue in the user's own timezone.
     Item:
       type: object
-      required: [id, list_id, text, done, created_at]
+      required: [id, list_id, text, done, due_date, created_at]
       properties:
         id: { type: string, format: uuid }
         list_id: { type: string, format: uuid }
         text: { type: string }
         done: { type: boolean }
+        due_date: { $ref: '#/components/schemas/DueDate' }
         created_at: { type: string, format: date-time }
     Error:
       type: object
