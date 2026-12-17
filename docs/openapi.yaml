@@ -233,8 +233,8 @@ components:
     cookieAuth:
       type: apiKey
       in: cookie
-      name: session
-      description: HttpOnly, Secure, SameSite=Lax session cookie set by signup and login.
+      name: sb-auth-token
+      description: Session cookies set by Supabase Auth on signup and login. Their names start with sb-, and the browser sends them automatically.
 
   parameters:
     Id:
