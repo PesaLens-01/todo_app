@@ -1,12 +1,14 @@
 import { vi } from 'vitest';
-import { world } from './fake-supabase';
+
+const hoisted = vi.hoisted(() => ({ world: null as unknown as { client: () => unknown } | null }));
 
 vi.mock('@/lib/supabase', async () => {
-  const { world } = await import('./fake-supabase');
-  return { createSupabaseServerClient: async () => world.client() };
+  const mod = await import('./fake-supabase');
+  hoisted.world = mod.world;
+  return { createSupabaseServerClient: async () => hoisted.world!.client() };
 });
 
-export { world };
+export { world } from './fake-supabase';
 
 export function request(method: string, body?: unknown) {
   return new Request('http://localhost/api', {
