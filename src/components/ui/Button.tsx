@@ -14,6 +14,7 @@ const buttonVariants = cva(
         danger: 'rounded-lg text-accent hover:bg-accent/10',
       },
       size: {
+        xs: 'min-h-8 px-2.5 text-sm',
         sm: 'min-h-11 px-3 text-sm',
         md: 'min-h-12 px-6 text-base font-medium',
       },

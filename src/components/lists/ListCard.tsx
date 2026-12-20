@@ -61,7 +61,7 @@ const ListCard = ({ list, onRenamed, onDeleteRequest }: ListCardProps) => {
   const openLabel = list.open_count === 0 ? 'all done' : `${list.open_count} open`;
 
   return (
-    <article className='rise rounded-2xl border border-rule bg-card p-5 shadow-card transition hover:shadow-lift'>
+    <article className='rise rounded-2xl border border-rule bg-card px-5 py-4 shadow-card transition hover:shadow-lift'>
       {renaming ? (
         <form onSubmit={handleRenameSubmit} noValidate>
           <Input
@@ -100,11 +100,11 @@ const ListCard = ({ list, onRenamed, onDeleteRequest }: ListCardProps) => {
               {openLabel}
             </span>
           </div>
-          <div className='-ml-3 mt-2 flex items-center gap-1 text-sm'>
+          <div className='-ml-2.5 mt-1.5 flex items-center gap-1 text-sm'>
             <Button
               type='button'
               variant='ghost'
-              size='sm'
+              size='xs'
               onClick={() => setRenaming(true)}
               aria-label={`Rename “${list.name}”`}
             >
@@ -116,7 +116,7 @@ const ListCard = ({ list, onRenamed, onDeleteRequest }: ListCardProps) => {
             <Button
               type='button'
               variant='danger'
-              size='sm'
+              size='xs'
               onClick={() => onDeleteRequest(list)}
               aria-label={`Delete “${list.name}”`}
             >

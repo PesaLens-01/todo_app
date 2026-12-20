@@ -15,8 +15,8 @@ export interface ItemRowProps {
   /** Show the drag handle. */
   draggable?: boolean;
   isDragging?: boolean;
-  /** True while another card is being dragged over this one. */
-  isOver?: boolean;
+  /** Inline style from the drag hook: follows the pointer or slides to make room. */
+  dragStyle?: React.CSSProperties;
   onHandlePointerDown?: (e: React.PointerEvent) => void;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
@@ -37,7 +37,7 @@ const ItemRow = ({
   onDeleted,
   draggable = false,
   isDragging = false,
-  isOver = false,
+  dragStyle,
   onHandlePointerDown,
   canMoveUp = false,
   canMoveDown = false,
@@ -109,16 +109,35 @@ const ItemRow = ({
 
   return (
     <li
-      className={`rise flex gap-3 rounded-2xl border px-4 py-3 transition ${
-        item.done ? 'border-transparent bg-transparent' : 'border-rule bg-card shadow-card'
-      } ${isDragging ? 'relative z-10 scale-[1.02] opacity-90 shadow-lift' : ''} ${
-        isOver ? 'ring-2 ring-accent' : ''
-      }`}
       data-item-id={item.id}
+      style={dragStyle}
+      className={`rise flex items-start gap-3 rounded-2xl border px-4 py-3.5 ${
+        item.done ? 'border-transparent bg-transparent' : 'border-rule bg-card shadow-card'
+      } ${isDragging ? 'shadow-lift' : ''}`}
     >
-      <span aria-hidden='true' className='w-6 shrink-0 pt-px text-right font-serif text-lg italic text-ink-faint'>
-        {number}.
-      </span>
+      <span className='sr-only'>Item {number}.</span>
+
+      <button
+        type='button'
+        onClick={handleToggleDone}
+        disabled={submitting}
+        role='checkbox'
+        aria-checked={item.done}
+        aria-label={item.done ? `Mark “${item.text}” as not done` : `Mark “${item.text}” as done`}
+        className='-m-2.5 mt-[-0.4rem] flex h-11 w-11 shrink-0 items-center justify-center'
+      >
+        <span
+          className={`flex h-6 w-6 items-center justify-center rounded-lg border transition ${
+            item.done ? 'pop border-accent bg-accent text-card' : 'border-ink-faint bg-card hover:border-ink'
+          }`}
+        >
+          {item.done && (
+            <svg viewBox='0 0 12 12' className='h-3.5 w-3.5' fill='none' stroke='currentColor' strokeWidth='2'>
+              <path d='M2 6.5l2.5 2.5L10 3.5' />
+            </svg>
+          )}
+        </span>
+      </button>
 
       <div className='min-w-0 flex-1'>
         {editing ? (
@@ -143,69 +162,32 @@ const ItemRow = ({
           </form>
         ) : (
           <>
-            <div className='flex items-start gap-3'>
-              <button
-                type='button'
-                onClick={handleToggleDone}
-                disabled={submitting}
-                role='checkbox'
-                aria-checked={item.done}
-                aria-label={item.done ? `Mark “${item.text}” as not done` : `Mark “${item.text}” as done`}
-                className='-m-2.5 flex h-11 w-11 shrink-0 items-center justify-center'
-              >
+            <p
+              className={`break-words text-lg leading-snug ${
+                item.done ? 'text-ink-faint line-through decoration-ink-faint' : ''
+              }`}
+            >
+              {item.text}
+            </p>
+
+            {item.due_date && (
+              <p className='mt-1.5'>
                 <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-lg border transition ${
-                    item.done ? 'pop border-accent bg-accent text-card' : 'border-ink-faint bg-card hover:border-ink'
+                  className={`inline-block rounded-full px-2.5 py-0.5 font-serif text-sm italic ${
+                    isOverdue ? 'bg-accent/10 text-accent' : 'bg-paper-sunk text-ink-soft'
                   }`}
                 >
-                  {item.done && (
-                    <svg viewBox='0 0 12 12' className='h-3.5 w-3.5' fill='none' stroke='currentColor' strokeWidth='2'>
-                      <path d='M2 6.5l2.5 2.5L10 3.5' />
-                    </svg>
-                  )}
-                </span>
-              </button>
-              <p
-                className={`min-w-0 flex-1 break-words pt-px text-lg leading-snug ${
-                  item.done ? 'text-ink-faint line-through decoration-ink-faint' : ''
-                }`}
-              >
-                {item.text}
-              </p>
-              {draggable && (
-                // Touch-friendly drag handle. Keyboard users reorder with the arrow buttons below.
-                <button
-                  type='button'
-                  tabIndex={-1}
-                  aria-hidden='true'
-                  onPointerDown={onHandlePointerDown}
-                  className='-my-2 -mr-3 flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-ink-faint hover:bg-paper-sunk hover:text-ink active:cursor-grabbing'
-                >
-                  <svg viewBox='0 0 24 24' className='h-5 w-5' fill='currentColor' aria-hidden='true'>
-                    <circle cx='9' cy='6' r='1.6' />
-                    <circle cx='15' cy='6' r='1.6' />
-                    <circle cx='9' cy='12' r='1.6' />
-                    <circle cx='15' cy='12' r='1.6' />
-                    <circle cx='9' cy='18' r='1.6' />
-                    <circle cx='15' cy='18' r='1.6' />
-                  </svg>
-                </button>
-              )}
-            </div>
-
-            <div className='-ml-2 mt-1 flex flex-wrap items-center gap-x-1 pl-10 text-sm'>
-              {item.due_date && (
-                <span className={`mr-2 rounded-full px-2.5 py-0.5 font-serif italic ${
-                    isOverdue ? 'bg-accent/10 text-accent' : 'bg-paper-sunk text-ink-soft'
-                  }`}>
                   {isOverdue ? 'overdue, ' : 'due '}
                   {formatDue(item.due_date)}
                 </span>
-              )}
+              </p>
+            )}
+
+            <div className='-ml-2.5 mt-1 flex flex-wrap items-center gap-x-1 text-sm'>
               <Button
                 type='button'
                 variant='ghost'
-                size='sm'
+                size='xs'
                 onClick={() => setEditing(true)}
                 aria-label={`Edit “${item.text}”`}
               >
@@ -214,7 +196,7 @@ const ItemRow = ({
               <Button
                 type='button'
                 variant='danger'
-                size='sm'
+                size='xs'
                 onClick={handleDelete}
                 disabled={submitting}
                 aria-label={`Delete “${item.text}”`}
@@ -223,25 +205,28 @@ const ItemRow = ({
               </Button>
               {draggable && (
                 <>
+                  {/* Arrow buttons are for keyboard and screen-reader users. They show when focused. */}
                   <Button
                     type='button'
                     variant='ghost'
-                    size='sm'
+                    size='xs'
+                    className='sr-only focus:not-sr-only'
                     disabled={!canMoveUp}
                     onClick={onMoveUp}
                     aria-label={`Move “${item.text}” up`}
                   >
-                    ↑
+                    ↑ Up
                   </Button>
                   <Button
                     type='button'
                     variant='ghost'
-                    size='sm'
+                    size='xs'
+                    className='sr-only focus:not-sr-only'
                     disabled={!canMoveDown}
                     onClick={onMoveDown}
                     aria-label={`Move “${item.text}” down`}
                   >
-                    ↓
+                    ↓ Down
                   </Button>
                 </>
               )}
@@ -255,6 +240,26 @@ const ItemRow = ({
           </p>
         )}
       </div>
+
+      {draggable && !editing && (
+        // Touch-friendly drag handle: press, hold and drag.
+        <button
+          type='button'
+          tabIndex={-1}
+          aria-hidden='true'
+          onPointerDown={onHandlePointerDown}
+          className='-mr-2 -mt-2 flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-xl text-ink-faint hover:bg-paper-sunk hover:text-ink active:cursor-grabbing'
+        >
+          <svg viewBox='0 0 24 24' className='h-5 w-5' fill='currentColor' aria-hidden='true'>
+            <circle cx='9' cy='6' r='1.6' />
+            <circle cx='15' cy='6' r='1.6' />
+            <circle cx='9' cy='12' r='1.6' />
+            <circle cx='15' cy='12' r='1.6' />
+            <circle cx='9' cy='18' r='1.6' />
+            <circle cx='15' cy='18' r='1.6' />
+          </svg>
+        </button>
+      )}
     </li>
   );
 };

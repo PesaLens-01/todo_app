@@ -37,7 +37,7 @@ const ListToolbar = ({ filter, onFilterChange, counts, clearing, onClearComplete
         })}
       </div>
       {counts.done > 0 && (
-        <Button type='button' variant='danger' size='sm' aria-label='Clear completed items' disabled={clearing} loading={clearing} onClick={onClearCompleted}>
+        <Button type='button' variant='danger' size='xs' aria-label='Clear completed items' disabled={clearing} loading={clearing} onClick={onClearCompleted}>
           Clear completed
         </Button>
       )}
