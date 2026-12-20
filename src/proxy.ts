@@ -2,10 +2,15 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabaseEnv } from './lib/env';
 
-const PUBLIC_PAGES = ['/login', '/signup'];
+const PUBLIC_PAGES = ['/login', '/signup', '/forgot-password'];
 
 export async function proxy(request: NextRequest) {
   if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    return NextResponse.next();
+  }
+
+  // The reset-email link must work while signed out.
+  if (request.nextUrl.pathname === '/auth/callback') {
     return NextResponse.next();
   }
 

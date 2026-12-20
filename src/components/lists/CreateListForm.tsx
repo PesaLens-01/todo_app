@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
 import { listsApi, ApiClientError } from '@/lib/api-client';
 import type { TodoList } from '@/lib/types';
 import Input from '@/components/ui/Input';
@@ -24,7 +23,7 @@ const CreateListForm = ({ onCreated }: CreateListFormProps) => {
 
     const trimmed = name.trim();
     if (!trimmed) {
-      setFieldError('List name is required.');
+      setFieldError('Give the list a name.');
       return;
     }
 
@@ -51,37 +50,26 @@ const CreateListForm = ({ onCreated }: CreateListFormProps) => {
   };
 
   return (
-    <>
-      <form onSubmit={handleSubmit} className='flex items-start gap-3 sm:flex-wrap sm:gap-4'>
+    <form onSubmit={handleSubmit} noValidate>
+      <div className='flex items-end gap-3'>
         <Input
-          placeholder='New list name...'
+          placeholder='A new list…'
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={fieldError}
-          className='flex-1 sm:flex-1 md:flex-2 min-w-[150px]'
+          className='flex-1'
           aria-label='List name'
         />
-        <Button
-          type='submit'
-          variant='primary'
-          loading={submitting}
-          size='sm'
-          className='bg-amber-500 hover:bg-amber-400 text-black font-semibold shadow-[0_0_20px_rgba(245,158,11,0.25)]'
-        >
-          <Plus size={16} className='mr-2' />
-          Create List
+        <Button type='submit' variant='secondary' loading={submitting} className='mb-px shrink-0'>
+          Add list
         </Button>
-      </form>
-
+      </div>
       {error && (
-        <div
-          role='alert'
-          className='mt-2 rounded-md border border-accent-danger bg-accent-danger-dim p-3 text-sm text-accent-danger'
-        >
+        <p role='alert' className='mt-2 text-sm italic text-accent'>
           {error}
-        </div>
+        </p>
       )}
-    </>
+    </form>
   );
 };
 

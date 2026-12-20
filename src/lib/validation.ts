@@ -93,6 +93,27 @@ export function validateSignup(body: Body) {
   return { email, password: password as string };
 }
 
+export function validateForgotPassword(body: Body) {
+  const fields: Fields = {};
+  const email = checkEmail(body, fields);
+  throwIfInvalid(fields);
+  return { email };
+}
+
+export function validateNewPassword(body: Body) {
+  const fields: Fields = {};
+  const password = body.password;
+  if (typeof password !== 'string' || password === '') {
+    fields.password = 'Password is required.';
+  } else if (password.length < LIMITS.passwordMin) {
+    fields.password = `Password must be at least ${LIMITS.passwordMin} characters.`;
+  } else if (password.length > LIMITS.passwordMax) {
+    fields.password = `Password must be at most ${LIMITS.passwordMax} characters.`;
+  }
+  throwIfInvalid(fields);
+  return { password: password as string };
+}
+
 export function validateLogin(body: Body) {
   const fields: Fields = {};
   const email = checkEmail(body, fields);

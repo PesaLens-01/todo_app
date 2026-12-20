@@ -1,130 +1,68 @@
+/*
+  Dictionary theme: warm paper, dark ink, one accent colour.
+  Cards are a slightly lighter sheet laid on the paper.
+*/
 :root {
-  --bg-void: #060608;
-  --bg-surface: #0e0e12;
-  --bg-elevated: #15151c;
-  --bg-glass: rgba(14, 14, 18, 0.82);
-  --bg-glass-active: rgba(255, 179, 71, 0.12);
-
-  --border-subtle: rgba(255, 255, 255, 0.055);
-  --border-card: rgba(255, 255, 255, 0.08);
-  --border-active: rgba(255, 179, 71, 0.28);
-
-  --accent-amber: #ffb347;
-  --accent-amber-hover: #ffa024;
-  --accent-emerald: #2dd4bf;
-  --accent-emerald-dim: rgba(45, 212, 191, 0.15);
-  --accent-danger: #ff6b7a;
-  --accent-danger-dim: rgba(255, 107, 122, 0.12);
-
-  --text-primary: #ededf2;
-  --text-secondary: #9da0a8;
-  --text-muted: #5d6068;
-  --text-dimmed-done: #44474e;
+  --paper: #f7f3ea;
+  --paper-sunk: #eee9dc;
+  --card: #fffdf8;
+  --ink: #1c1b18;
+  --ink-soft: #55524a;
+  --ink-faint: #8b877c;
+  --rule: #e2dccb;
+  --accent: #b03a22;
+  color-scheme: light;
 
   --safe-top: env(safe-area-inset-top);
   --safe-bottom: env(safe-area-inset-bottom);
-  --safe-left: env(safe-area-inset-left);
-  --safe-right: env(safe-area-inset-right);
-
-  --touch-target: 44px;
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-pill: 9999px;
-
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 }
 
 @theme {
-  --color-bg-void: var(--bg-void);
-  --color-bg-surface: var(--bg-surface);
-  --color-bg-elevated: var(--bg-elevated);
-  --color-bg-glass: var(--bg-glass);
-  --color-bg-glass-active: var(--bg-glass-active);
+  --color-paper: var(--paper);
+  --color-paper-sunk: var(--paper-sunk);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
 
-  --color-border-subtle: var(--border-subtle);
-  --color-border-card: var(--border-card);
-  --color-border-active: var(--border-active);
+  --shadow-card: 0 1px 2px rgb(28 27 24 / 0.05), 0 6px 18px -8px rgb(28 27 24 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(28 27 24 / 0.06), 0 14px 28px -12px rgb(28 27 24 / 0.2);
 
-  --color-accent-amber: var(--accent-amber);
-  --color-accent-amber-hover: var(--accent-amber-hover);
-  --color-accent-emerald: var(--accent-emerald);
-  --color-accent-emerald-dim: var(--accent-emerald-dim);
-  --color-accent-danger: var(--accent-danger);
-  --color-accent-danger-dim: var(--accent-danger-dim);
-
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-muted: var(--text-muted);
-  --color-text-dimmed-done: var(--text-dimmed-done);
-
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-pill: var(--radius-pill);
-
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
+  --font-serif: 'Fraunces Variable', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+    'Noto Serif', serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
 }
 
-.app-container {
-  min-height: 100dvh;
-  width: 100%;
-  background-color: var(--bg-void);
-  color: var(--text-primary);
-  display: flex;
-  flex-direction: column;
+/* Dark theme. Applied when the user picks it, or when the system prefers dark and they haven't chosen. */
+:root[data-theme='dark'] {
+  --paper: #15140f;
+  --paper-sunk: #201e17;
+  --card: #1d1b15;
+  --ink: #f1ede2;
+  --ink-soft: #bdb8a9;
+  --ink-faint: #8f8a7b;
+  --rule: #38352b;
+  --accent: #ec7c63;
+  color-scheme: dark;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px -8px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.45), 0 14px 28px -12px rgb(0 0 0 / 0.65);
 }
 
-.desktop-sidebar {
-  width: 280px;
-  min-width: 280px;
-  max-width: 280px;
-  flex-shrink: 0;
-}
-
-.mobile-nav-bar {
-  position: fixed;
-  bottom: var(--safe-bottom);
-  left: 0;
-  right: 0;
-  height: var(--touch-target);
-  background-color: var(--bg-surface);
-  border-top: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  z-index: 200;
-}
-
-.bottom-sheet {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background-color: var(--bg-surface);
-  border-top: 1px solid var(--border-card);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  transform: translateY(100%);
-  transition: transform 0.25s ease-out;
-  z-index: 300;
-  max-height: 80dvh;
-  overflow-y: auto;
-}
-
-.bottom-sheet.open {
-  transform: translateY(0);
-}
-
-.sheet-drag-handle {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 32px;
-  height: 4px;
-  background-color: var(--text-muted);
-  border-radius: var(--radius-pill);
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #15140f;
+    --paper-sunk: #201e17;
+    --card: #1d1b15;
+    --ink: #f1ede2;
+    --ink-soft: #bdb8a9;
+    --ink-faint: #8f8a7b;
+    --rule: #38352b;
+    --accent: #ec7c63;
+    color-scheme: dark;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px -8px rgb(0 0 0 / 0.5);
+    --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.45), 0 14px 28px -12px rgb(0 0 0 / 0.65);
+  }
 }

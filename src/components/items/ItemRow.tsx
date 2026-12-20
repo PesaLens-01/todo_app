@@ -1,22 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  GripVertical,
-  ArrowUp,
-  ArrowDown,
-  Pencil,
-  Trash2,
-  CheckCircle2,
-} from 'lucide-react';
-import { itemsApi } from '@/lib/api-client';
+import { itemsApi, ApiClientError } from '@/lib/api-client';
 import type { TodoItem } from '@/lib/types';
-import { ApiClientError } from '@/lib/api-client';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 
 export interface ItemRowProps {
   item: TodoItem;
+  /** Position in the list, shown as the sense number. Starts at 1. */
+  number: number;
   onUpdated: (item: TodoItem) => void;
   onDeleted: (itemId: string) => void;
   draggable?: boolean;
@@ -31,8 +24,15 @@ export interface ItemRowProps {
   onMoveDown?: () => void;
 }
 
+function formatDue(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+// One item, set like a numbered sense in a dictionary entry.
 const ItemRow = ({
   item,
+  number,
   onUpdated,
   onDeleted,
   draggable = false,
@@ -54,17 +54,25 @@ const ItemRow = ({
   const today = new Date().toLocaleDateString('en-CA');
   const isOverdue = !!item.due_date && item.due_date < today && !item.done;
 
+  const fail = (err: unknown, fallback: string) =>
+    setError(err instanceof ApiClientError ? err.message : fallback);
+
   const handleToggleDone = async () => {
     setError(undefined);
     setSubmitting(true);
     try {
-      const updated = await itemsApi.update(item.id, { done: !item.done });
-      onUpdated(updated);
+      onUpdated(await itemsApi.update(item.id, { done: !item.done }));
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Failed to update item.');
+      fail(err, 'Failed to update item.');
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const stopEditing = () => {
+    setEditing(false);
+    setEditText(item.text);
+    setError(undefined);
   };
 
   const handleEditSave = async (e: React.FormEvent) => {
@@ -83,17 +91,9 @@ const ItemRow = ({
       setEditing(false);
       onUpdated(updated);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Failed to update item.');
+      fail(err, 'Failed to update item.');
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleEditKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape') {
-      setEditing(false);
-      setEditText(item.text);
-      setError(undefined);
     }
   };
 
@@ -104,185 +104,146 @@ const ItemRow = ({
       await itemsApi.remove(item.id);
       onDeleted(item.id);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Failed to delete item.');
-    } finally {
+      fail(err, 'Failed to delete item.');
       setSubmitting(false);
     }
   };
 
-  const handleDragStart = () => {
-    onDragStart?.();
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    onDragOver?.(e);
-  };
-
-  const handleDrop = () => {
-    onDrop?.();
-  };
-
-  const handleDragEnd = () => {
-    onDragEnd?.();
-  };
-
-  const handleMoveUp = () => {
-    onMoveUp?.();
-  };
-
-  const handleMoveDown = () => {
-    onMoveDown?.();
-  };
-
-  const dueDateBadge = item.due_date ? (
-    <span
-      className={`inline-flex items-center justify-center min-w-[20px] h-5 rounded-full px-1.5 text-[10px] font-medium ${
-        isOverdue
-          ? 'bg-accent-danger-dim text-accent-danger border border-accent-danger/30'
-          : 'bg-accent-emerald-dim text-accent-emerald border border-accent-emerald/30'
-      }`}
-    >
-      {item.due_date}
-    </span>
-  ) : null;
-
   return (
-    <article
-      className={`rounded-lg border border-border-card bg-bg-surface p-4 transition-colors group cursor-pointer ${isDragging ? 'opacity-50' : ''}`}
+    <li
+      className={`rise flex gap-3 rounded-2xl border px-4 py-3 transition ${
+        item.done ? 'border-transparent bg-transparent' : 'border-rule bg-card shadow-card'
+      } ${isDragging ? 'opacity-40' : ''}`}
       draggable={draggable}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
-      onDragEnd={handleDragEnd}
-      style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
+      onDragStart={() => onDragStart?.()}
+      onDragOver={(e) => {
+        e.preventDefault();
+        onDragOver?.(e);
+      }}
+      onDrop={() => onDrop?.()}
+      onDragEnd={() => onDragEnd?.()}
     >
-      <div className='flex items-start gap-3'>
-        {draggable && (
-          <button
-            type='button'
-            className='w-10 h-10 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center cursor-grab active:cursor-grabbing transition-colors'
-            aria-label='Drag handle'
-          >
-            <GripVertical size={16} />
-          </button>
-        )}
-        <button
-          type='button'
-          onClick={handleToggleDone}
-          disabled={submitting}
-          aria-pressed={item.done}
-          className={`w-12 h-12 rounded-full border-2 flex items-center justify-center transition-colors ${
-            item.done
-              ? 'bg-accent-emerald border-accent-emerald'
-              : 'bg-bg-elevated border-border-card hover:border-accent-amber'
-          }`}
-        >
-          {item.done ? (
-            <CheckCircle2 size={20} className='text-[#060608]' />
-          ) : null}
-        </button>
+      <span aria-hidden='true' className='w-6 shrink-0 pt-px text-right font-serif text-lg italic text-ink-faint'>
+        {number}.
+      </span>
 
-        <div className='flex-1 min-w-0'>
-          {editing ? (
-            <form onSubmit={handleEditSave} className='flex items-center gap-2'>
-              <Input
-                value={editText}
-                onChange={(e) => setEditText(e.target.value)}
-                onKeyDown={handleEditKeyDown}
-                autoFocus
-                className='flex-1'
-              />
-              <Button type='submit' variant='primary' loading={submitting} size='sm'>
+      <div className='min-w-0 flex-1'>
+        {editing ? (
+          <form onSubmit={handleEditSave} noValidate>
+            <Input
+              value={editText}
+              onChange={(e) => setEditText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') stopEditing();
+              }}
+              autoFocus
+              aria-label='Item text'
+            />
+            <div className='mt-1 flex gap-2'>
+              <Button type='submit' variant='ghost' size='sm' loading={submitting}>
                 Save
               </Button>
+              <Button type='button' variant='ghost' size='sm' onClick={stopEditing}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div className='flex items-start gap-3'>
+              <button
+                type='button'
+                onClick={handleToggleDone}
+                disabled={submitting}
+                role='checkbox'
+                aria-checked={item.done}
+                aria-label={item.done ? `Mark “${item.text}” as not done` : `Mark “${item.text}” as done`}
+                className='-m-2.5 flex h-11 w-11 shrink-0 items-center justify-center'
+              >
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-lg border transition ${
+                    item.done ? 'pop border-accent bg-accent text-card' : 'border-ink-faint bg-card hover:border-ink'
+                  }`}
+                >
+                  {item.done && (
+                    <svg viewBox='0 0 12 12' className='h-3.5 w-3.5' fill='none' stroke='currentColor' strokeWidth='2'>
+                      <path d='M2 6.5l2.5 2.5L10 3.5' />
+                    </svg>
+                  )}
+                </span>
+              </button>
+              <p
+                className={`min-w-0 flex-1 break-words pt-px text-lg leading-snug ${
+                  item.done ? 'text-ink-faint line-through decoration-ink-faint' : ''
+                }`}
+              >
+                {item.text}
+              </p>
+            </div>
+
+            <div className='-ml-2 mt-1 flex flex-wrap items-center gap-x-1 pl-10 text-sm'>
+              {item.due_date && (
+                <span className={`mr-2 rounded-full px-2.5 py-0.5 font-serif italic ${
+                    isOverdue ? 'bg-accent/10 text-accent' : 'bg-paper-sunk text-ink-soft'
+                  }`}>
+                  {isOverdue ? 'overdue, ' : 'due '}
+                  {formatDue(item.due_date)}
+                </span>
+              )}
               <Button
                 type='button'
                 variant='ghost'
                 size='sm'
-                onClick={() => {
-                  setEditing(false);
-                  setEditText(item.text);
-                  setError(undefined);
-                }}
+                onClick={() => setEditing(true)}
+                aria-label={`Edit “${item.text}”`}
               >
-                Cancel
+                Edit
               </Button>
-            </form>
-          ) : (
-            <div className='flex items-center justify-between mb-1'>
-              <div className={`text-sm ${
-                item.done ? 'line-through text-text-dimmed-done' : 'text-text-primary'
-              } truncate`}>
-                {item.text}
-              </div>
-              <div className='flex items-center gap-1 ml-2'>
-                {dueDateBadge}
-                {draggable && (
-                  <>
-                    <Button
-                      type='button'
-                      variant='ghost'
-                      size='sm'
-                      disabled={!canMoveUp}
-                      onClick={handleMoveUp}
-                      aria-label='Move item up'
-                      className='h-8 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 transition-colors'
-                    >
-                      <ArrowUp size={14} />
-                    </Button>
-                    <Button
-                      type='button'
-                      variant='ghost'
-                      size='sm'
-                      disabled={!canMoveDown}
-                      onClick={handleMoveDown}
-                      aria-label='Move item down'
-                      className='h-8 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 transition-colors'
-                    >
-                      <ArrowDown size={14} />
-                    </Button>
-                  </>
-                )}
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditing(true);
-                  }}
-                  className='h-8 w-8 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition-colors p-0'
-                  aria-label='Edit item'
-                >
-                  <Pencil size={15} />
-                </Button>
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='sm'
-                  onClick={handleDelete}
-                  disabled={submitting}
-                  className='h-8 px-3 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 flex items-center gap-1.5 transition-colors'
-                  aria-label='Delete item'
-                >
-                  <Trash2 size={14} />
-                </Button>
-              </div>
+              <Button
+                type='button'
+                variant='danger'
+                size='sm'
+                onClick={handleDelete}
+                disabled={submitting}
+                aria-label={`Delete “${item.text}”`}
+              >
+                Delete
+              </Button>
+              {draggable && (
+                <>
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='sm'
+                    disabled={!canMoveUp}
+                    onClick={onMoveUp}
+                    aria-label={`Move “${item.text}” up`}
+                  >
+                    ↑
+                  </Button>
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='sm'
+                    disabled={!canMoveDown}
+                    onClick={onMoveDown}
+                    aria-label={`Move “${item.text}” down`}
+                  >
+                    ↓
+                  </Button>
+                </>
+              )}
             </div>
-          )}
+          </>
+        )}
 
-          {error && (
-            <div
-              role='alert'
-              className='mt-2 rounded-md border border-accent-danger bg-accent-danger-dim p-2 text-xs text-accent-danger'
-            >
-              {error}
-            </div>
-          )}
-        </div>
+        {error && (
+          <p role='alert' className='mt-2 text-sm italic text-accent'>
+            {error}
+          </p>
+        )}
       </div>
-    </article>
+    </li>
   );
 };
 

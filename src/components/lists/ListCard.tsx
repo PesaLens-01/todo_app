@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Pencil, Trash2, CheckCircle2 } from 'lucide-react';
 import { listsApi, ApiClientError } from '@/lib/api-client';
 import type { TodoList } from '@/lib/types';
 import Input from '@/components/ui/Input';
@@ -14,12 +13,19 @@ export interface ListCardProps {
   onDeleteRequest: (list: TodoList) => void;
 }
 
+// One list, set like a dictionary entry: headword, a small italic label, then actions.
 const ListCard = ({ list, onRenamed, onDeleteRequest }: ListCardProps) => {
   const [renaming, setRenaming] = useState(false);
   const [renameName, setRenameName] = useState(list.name);
   const [renameError, setRenameError] = useState<string | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+
+  const stopRenaming = () => {
+    setRenaming(false);
+    setRenameName(list.name);
+    setRenameError(undefined);
+  };
 
   const handleRenameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,104 +58,75 @@ const ListCard = ({ list, onRenamed, onDeleteRequest }: ListCardProps) => {
     }
   };
 
-  const handleRenameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape') {
-      setRenaming(false);
-      setRenameName(list.name);
-      setRenameError(undefined);
-    }
-  };
-
-  const handleDeleteClick = () => {
-    onDeleteRequest(list);
-  };
+  const openLabel = list.open_count === 0 ? 'all done' : `${list.open_count} open`;
 
   return (
-    <article className='rounded-xl border border-border-card bg-bg-surface p-4 transition-colors hover:border-amber-500/30 group'>
+    <article className='rise rounded-2xl border border-rule bg-card p-5 shadow-card transition hover:shadow-lift'>
       {renaming ? (
-        <form onSubmit={handleRenameSubmit} className='flex items-center gap-2'>
+        <form onSubmit={handleRenameSubmit} noValidate>
           <Input
             value={renameName}
             onChange={(e) => setRenameName(e.target.value)}
-            onKeyDown={handleRenameKeyDown}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') stopRenaming();
+            }}
             error={renameError}
             autoFocus
-            className='flex-1 min-w-[120px]'
+            aria-label='New list name'
           />
-          <Button type='submit' variant='primary' loading={submitting} size='sm'>
-            Save
-          </Button>
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            onClick={() => {
-              setRenaming(false);
-              setRenameName(list.name);
-              setRenameError(undefined);
-            }}
-          >
-            Cancel
-          </Button>
+          <div className='mt-1 flex gap-2'>
+            <Button type='submit' variant='ghost' size='sm' loading={submitting}>
+              Save
+            </Button>
+            <Button type='button' variant='ghost' size='sm' onClick={stopRenaming}>
+              Cancel
+            </Button>
+          </div>
         </form>
       ) : (
         <>
-          <div className='flex items-center justify-between mb-3'>
-            <div className='flex items-center gap-2'>
-              <Link
-                href={`/lists/${list.id}`}
-                className='truncate text-sm font-semibold text-text-primary hover:text-accent-amber transition-colors'
-              >
-                {list.name}
-              </Link>
-              <Button
-                type='button'
-                variant='ghost'
-                size='sm'
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setRenaming(true);
-                  setRenameName(list.name);
-                }}
-                aria-label='Rename list'
-                className='h-8 w-8 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition-colors p-0'
-              >
-                <Pencil size={15} />
-              </Button>
-            </div>
-          </div>
-          <div className='flex items-center justify-between pt-3'>
+          <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+            <Link
+              href={`/lists/${list.id}`}
+              className='font-serif text-2xl font-semibold leading-tight hover:text-accent'
+            >
+              {list.name}
+            </Link>
             <span
-              className={`inline-flex items-center justify-center min-w-[20px] h-5 rounded-full px-1.5 text-[10px] font-medium border ${
-                list.open_count > 0
-                  ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+              className={`rounded-full px-2.5 py-0.5 font-serif text-sm italic ${
+                list.open_count === 0 ? 'bg-paper-sunk text-ink-faint' : 'bg-accent/10 text-accent'
               }`}
             >
-              {list.open_count > 0 ? list.open_count : <CheckCircle2 size={10} />}
+              {openLabel}
             </span>
+          </div>
+          <div className='-ml-3 mt-2 flex items-center gap-1 text-sm'>
             <Button
               type='button'
               variant='ghost'
               size='sm'
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDeleteClick();
-              }}
-              className='h-8 px-3 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 flex items-center gap-1.5 transition-colors'
-              aria-label='Delete list'
+              onClick={() => setRenaming(true)}
+              aria-label={`Rename “${list.name}”`}
             >
-              <Trash2 size={14} />
+              Rename
+            </Button>
+            <span aria-hidden='true' className='text-ink-faint'>
+              ·
+            </span>
+            <Button
+              type='button'
+              variant='danger'
+              size='sm'
+              onClick={() => onDeleteRequest(list)}
+              aria-label={`Delete “${list.name}”`}
+            >
               Delete
             </Button>
           </div>
           {error && (
-            <div
-              role='alert'
-              className='mt-2 rounded-md border border-accent-danger bg-accent-danger-dim p-2 text-xs text-accent-danger'
-            >
+            <p role='alert' className='mt-2 text-sm italic text-accent'>
               {error}
-            </div>
+            </p>
           )}
         </>
       )}

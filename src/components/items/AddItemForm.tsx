@@ -1,10 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
-import { itemsApi } from '@/lib/api-client';
+import { itemsApi, ApiClientError } from '@/lib/api-client';
 import type { TodoItem } from '@/lib/types';
-import { ApiClientError } from '@/lib/api-client';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 
@@ -27,7 +25,7 @@ const AddItemForm = ({ listId, onAdded }: AddItemFormProps) => {
 
     const trimmed = text.trim();
     if (!trimmed) {
-      setFieldError('Item text is required.');
+      setFieldError('Write something to add.');
       return;
     }
 
@@ -55,42 +53,35 @@ const AddItemForm = ({ listId, onAdded }: AddItemFormProps) => {
   };
 
   return (
-    <>
-      <form onSubmit={handleSubmit} className='flex gap-2 sm:flex-wrap sm:gap-3 items-end'>
-        <Input
-          placeholder='Add a new task...'
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          error={fieldError}
-          className='flex-1 sm:flex-1 md:flex-2'
-        />
-        <input
-          type='date'
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-          className='h-10 rounded-md border border-border-card bg-bg-surface text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent-amber focus:border-transparent disabled:opacity-50 disabled:pointer-events-none min-w-[120px]'
-        />
-        <Button
-          type='submit'
-          variant='primary'
-          loading={submitting}
-          size='sm'
-          className='bg-amber-500 hover:bg-amber-400 text-black font-semibold shadow-[0_0_20px_rgba(245,158,11,0.25)]'
-        >
-          <Plus size={16} className='mr-2' />
-          Add Task
+    <form onSubmit={handleSubmit} noValidate className='space-y-3'>
+      <Input
+        placeholder='Add an item…'
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        error={fieldError}
+        aria-label='New item'
+      />
+      <div className='flex items-center gap-3'>
+        <label className='flex items-center gap-2 text-sm text-ink-soft'>
+          <span className='font-serif italic'>due</span>
+          <input
+            type='date'
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            className='min-h-11 rounded-xl border border-rule bg-card px-3 text-sm shadow-card focus:border-ink focus:outline-none focus:ring-4 focus:ring-ink/10'
+            aria-label='Due date (optional)'
+          />
+        </label>
+        <Button type='submit' variant='secondary' loading={submitting} className='ml-auto'>
+          Add item
         </Button>
-      </form>
-
+      </div>
       {error && (
-        <div
-          role='alert'
-          className='mt-2 rounded-md border border-accent-danger bg-accent-danger-dim p-3 text-sm text-accent-danger'
-        >
+        <p role='alert' className='text-sm italic text-accent'>
           {error}
-        </div>
+        </p>
       )}
-    </>
+    </form>
   );
 };
 
