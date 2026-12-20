@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { listsApi, itemsApi, ApiClientError } from '@/lib/api-client';
@@ -22,6 +22,9 @@ export default function ListDetailPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [clearing, setClearing] = useState(false);
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  const overRef = useRef<string | null>(null);
+  const pointerY = useRef(0);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -84,6 +87,55 @@ export default function ListDetailPage() {
     next.splice(to, 0, moved);
     handleReorder(next.map((i) => i.id));
   };
+
+  // Always call the latest moveItem from the drag listeners below.
+  const dropRef = useRef<(draggedId: string, overId: string) => void>(() => {});
+  dropRef.current = (from, to) =>
+    moveItem(
+      items.findIndex((i) => i.id === from),
+      items.findIndex((i) => i.id === to),
+    );
+
+  // Finger or mouse drag. Pointer events work on touch screens, which the
+  // browser's built-in drag and drop does not.
+  useEffect(() => {
+    if (!draggedId) return;
+
+    const track = (e: PointerEvent) => {
+      pointerY.current = e.clientY;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const id = el?.closest('[data-item-id]')?.getAttribute('data-item-id') ?? null;
+      const next = id && id !== draggedId ? id : null;
+      overRef.current = next;
+      setOverId(next);
+    };
+
+    const finish = (e: PointerEvent) => {
+      if (e.type === 'pointerup' && overRef.current) dropRef.current(draggedId, overRef.current);
+      overRef.current = null;
+      setOverId(null);
+      setDraggedId(null);
+    };
+
+    // Scroll the page when the finger is near the top or bottom edge.
+    const scroller = window.setInterval(() => {
+      const y = pointerY.current;
+      if (y < 90) window.scrollBy(0, -14);
+      else if (y > window.innerHeight - 90) window.scrollBy(0, 14);
+    }, 16);
+
+    document.body.style.userSelect = 'none';
+    window.addEventListener('pointermove', track);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+    return () => {
+      window.clearInterval(scroller);
+      document.body.style.userSelect = '';
+      window.removeEventListener('pointermove', track);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', finish);
+    };
+  }, [draggedId]);
 
   if (loading) {
     return <p className='py-16 text-center font-serif italic text-ink-faint'>Loading…</p>;
@@ -157,16 +209,12 @@ export default function ListDetailPage() {
                   onDeleted={(itemId) => setItems((prev) => prev.filter((i) => i.id !== itemId))}
                   draggable={filter === 'all'}
                   isDragging={draggedId === item.id}
-                  onDragStart={() => setDraggedId(item.id)}
-                  onDrop={() => {
-                    if (!draggedId) return;
-                    moveItem(
-                      items.findIndex((i) => i.id === draggedId),
-                      position,
-                    );
-                    setDraggedId(null);
+                  isOver={overId === item.id}
+                  onHandlePointerDown={(e) => {
+                    e.preventDefault();
+                    pointerY.current = e.clientY;
+                    setDraggedId(item.id);
                   }}
-                  onDragEnd={() => setDraggedId(null)}
                   canMoveUp={position > 0}
                   canMoveDown={position < items.length - 1}
                   onMoveUp={() => moveItem(position, position - 1)}

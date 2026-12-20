@@ -12,12 +12,12 @@ export interface ItemRowProps {
   number: number;
   onUpdated: (item: TodoItem) => void;
   onDeleted: (itemId: string) => void;
+  /** Show the drag handle. */
   draggable?: boolean;
   isDragging?: boolean;
-  onDragStart?: () => void;
-  onDragOver?: (e: React.DragEvent) => void;
-  onDrop?: () => void;
-  onDragEnd?: () => void;
+  /** True while another card is being dragged over this one. */
+  isOver?: boolean;
+  onHandlePointerDown?: (e: React.PointerEvent) => void;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   onMoveUp?: () => void;
@@ -37,10 +37,8 @@ const ItemRow = ({
   onDeleted,
   draggable = false,
   isDragging = false,
-  onDragStart,
-  onDragOver,
-  onDrop,
-  onDragEnd,
+  isOver = false,
+  onHandlePointerDown,
   canMoveUp = false,
   canMoveDown = false,
   onMoveUp,
@@ -113,15 +111,10 @@ const ItemRow = ({
     <li
       className={`rise flex gap-3 rounded-2xl border px-4 py-3 transition ${
         item.done ? 'border-transparent bg-transparent' : 'border-rule bg-card shadow-card'
-      } ${isDragging ? 'opacity-40' : ''}`}
-      draggable={draggable}
-      onDragStart={() => onDragStart?.()}
-      onDragOver={(e) => {
-        e.preventDefault();
-        onDragOver?.(e);
-      }}
-      onDrop={() => onDrop?.()}
-      onDragEnd={() => onDragEnd?.()}
+      } ${isDragging ? 'relative z-10 scale-[1.02] opacity-90 shadow-lift' : ''} ${
+        isOver ? 'ring-2 ring-accent' : ''
+      }`}
+      data-item-id={item.id}
     >
       <span aria-hidden='true' className='w-6 shrink-0 pt-px text-right font-serif text-lg italic text-ink-faint'>
         {number}.
@@ -179,6 +172,25 @@ const ItemRow = ({
               >
                 {item.text}
               </p>
+              {draggable && (
+                // Touch-friendly drag handle. Keyboard users reorder with the arrow buttons below.
+                <button
+                  type='button'
+                  tabIndex={-1}
+                  aria-hidden='true'
+                  onPointerDown={onHandlePointerDown}
+                  className='-my-2 -mr-3 flex h-11 w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-ink-faint hover:bg-paper-sunk hover:text-ink active:cursor-grabbing'
+                >
+                  <svg viewBox='0 0 24 24' className='h-5 w-5' fill='currentColor' aria-hidden='true'>
+                    <circle cx='9' cy='6' r='1.6' />
+                    <circle cx='15' cy='6' r='1.6' />
+                    <circle cx='9' cy='12' r='1.6' />
+                    <circle cx='15' cy='12' r='1.6' />
+                    <circle cx='9' cy='18' r='1.6' />
+                    <circle cx='15' cy='18' r='1.6' />
+                  </svg>
+                </button>
+              )}
             </div>
 
             <div className='-ml-2 mt-1 flex flex-wrap items-center gap-x-1 pl-10 text-sm'>
