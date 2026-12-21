@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase';
 
-// The link in the reset email lands here with a one-time code. We trade it for
-// a session, then send the person on to choose a new password.
+// The reset email link lands here with a one-time code, which we trade for a session.
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code');

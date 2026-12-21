@@ -18,7 +18,6 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
   ) => {
     const dialogRef = React.useRef<HTMLDivElement | null>(null);
 
-    // Return focus to whatever opened the dialog once it closes.
     React.useEffect(() => {
       if (!open) return;
       const opener = document.activeElement as HTMLElement | null;
@@ -32,7 +31,6 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
         onClose();
         return;
       }
-      // Keep Tab inside the dialog while it is open.
       if (e.key === 'Tab' && dialogRef.current) {
         const focusable = dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled])');
         if (focusable.length === 0) return;

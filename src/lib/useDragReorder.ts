@@ -11,12 +11,7 @@ type Slot = { id: string; top: number; height: number };
 type Drag = { id: string; from: number; target: number; dy: number; settling: boolean };
 type Info = { slots: Slot[]; from: number; startY: number; startScroll: number; pointerY: number };
 
-/**
- * Drag a card with a finger or mouse. The card follows the pointer, the cards
- * it passes slide out of the way, and on release it settles into its new slot
- * before the real order is saved. Works with touch, which the browser's own
- * drag and drop does not.
- */
+// Pointer-based drag to reorder. Unlike native drag and drop, it works on touch screens.
 export function useDragReorder(onMove: (from: number, to: number) => void) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
@@ -29,7 +24,6 @@ export function useDragReorder(onMove: (from: number, to: number) => void) {
     setDrag(next);
   }, []);
 
-  // Work out where the dragged card is now and which slot it is over.
   const compute = useCallback(() => {
     const i = info.current;
     const d = dragRef.current;
@@ -58,7 +52,6 @@ export function useDragReorder(onMove: (from: number, to: number) => void) {
       if (!d || !i || d.settling) return;
 
       const target = commit ? d.target : d.from;
-      // How far the card must travel to sit in its target slot.
       let offset = 0;
       if (target > d.from) {
         for (let j = d.from + 1; j <= target; j++) offset += i.slots[j].height + GAP;
@@ -103,7 +96,6 @@ export function useDragReorder(onMove: (from: number, to: number) => void) {
     const up = () => release(true);
     const cancel = () => release(false);
 
-    // Scroll the page when the pointer is near the top or bottom edge.
     const scroller = window.setInterval(() => {
       const y = info.current?.pointerY ?? 0;
       if (y < 90) window.scrollBy(0, -14);
@@ -124,7 +116,6 @@ export function useDragReorder(onMove: (from: number, to: number) => void) {
     };
   }, [active, compute, release]);
 
-  /** Inline style for the card at `index`: it follows the pointer, or slides to make room. */
   const styleFor = (id: string, index: number): CSSProperties | undefined => {
     const i = info.current;
     if (!drag || !i) return undefined;

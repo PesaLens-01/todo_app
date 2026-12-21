@@ -6,10 +6,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Solid ink block: the one main action on a screen.
         primary: 'rounded-full bg-ink text-paper shadow-card hover:bg-ink-soft hover:shadow-lift',
         secondary: 'rounded-full border border-rule bg-card text-ink shadow-card hover:border-ink',
-        // Small underlined text action, like a cross-reference in a dictionary.
         ghost: 'rounded-lg text-ink-soft hover:bg-paper-sunk hover:text-ink',
         danger: 'rounded-lg text-accent hover:bg-accent/10',
       },

@@ -8,14 +8,12 @@ import Button from '@/components/ui/Button';
 
 export interface ItemRowProps {
   item: TodoItem;
-  /** Position in the list, shown as the sense number. Starts at 1. */
+  /** Position in the list, starting at 1. Read out by screen readers. */
   number: number;
   onUpdated: (item: TodoItem) => void;
   onDeleted: (itemId: string) => void;
-  /** Show the drag handle. */
   draggable?: boolean;
   isDragging?: boolean;
-  /** Inline style from the drag hook: follows the pointer or slides to make room. */
   dragStyle?: React.CSSProperties;
   onHandlePointerDown?: (e: React.PointerEvent) => void;
   canMoveUp?: boolean;
@@ -29,7 +27,6 @@ function formatDue(date: string): string {
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-// One item, set like a numbered sense in a dictionary entry.
 const ItemRow = ({
   item,
   number,
@@ -242,7 +239,6 @@ const ItemRow = ({
       </div>
 
       {draggable && !editing && (
-        // Touch-friendly drag handle: press, hold and drag.
         <button
           type='button'
           tabIndex={-1}

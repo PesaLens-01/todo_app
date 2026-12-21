@@ -13,7 +13,6 @@ export interface ListCardProps {
   onDeleteRequest: (list: TodoList) => void;
 }
 
-// One list, set like a dictionary entry: headword, a small italic label, then actions.
 const ListCard = ({ list, onRenamed, onDeleteRequest }: ListCardProps) => {
   const [renaming, setRenaming] = useState(false);
   const [renameName, setRenameName] = useState(list.name);

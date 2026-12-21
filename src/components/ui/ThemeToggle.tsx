@@ -10,7 +10,6 @@ function currentTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-// Switches between light and dark. The choice is remembered in this browser.
 const ThemeToggle = ({ className = '' }: { className?: string }) => {
   const [theme, setTheme] = useState<Theme | null>(null);
 

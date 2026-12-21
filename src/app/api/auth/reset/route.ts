@@ -2,8 +2,7 @@ import { handle, validationError } from '@/lib/errors';
 import { requireUser } from '@/lib/auth';
 import { readJson, validateNewPassword } from '@/lib/validation';
 
-// Sets a new password for the signed-in user. The reset email link signs them
-// in first (see /auth/callback), so this works only after following that link.
+// Needs the session that /auth/callback creates from the reset email link.
 export const POST = handle(async (req: Request) => {
   const { supabase } = await requireUser();
   const { password } = validateNewPassword(await readJson(req));
