@@ -201,31 +201,28 @@ const ItemRow = ({
                 Delete
               </Button>
               {draggable && (
-                <>
-                  {/* Arrow buttons are for keyboard and screen-reader users. They show when focused. */}
+                <span className='ml-auto flex'>
                   <Button
                     type='button'
                     variant='ghost'
                     size='xs'
-                    className='sr-only focus:not-sr-only'
                     disabled={!canMoveUp}
                     onClick={onMoveUp}
                     aria-label={`Move “${item.text}” up`}
                   >
-                    ↑ Up
+                    ↑
                   </Button>
                   <Button
                     type='button'
                     variant='ghost'
                     size='xs'
-                    className='sr-only focus:not-sr-only'
                     disabled={!canMoveDown}
                     onClick={onMoveDown}
                     aria-label={`Move “${item.text}” down`}
                   >
-                    ↓ Down
+                    ↓
                   </Button>
-                </>
+                </span>
               )}
             </div>
           </>
