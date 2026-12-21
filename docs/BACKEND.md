@@ -38,6 +38,7 @@ Things to know:
 2. In Authentication settings, turn off **Confirm email**. With it on, signup returns no session and the new user cannot continue.
 3. Row-level security is on for both tables. The API also filters every query by the signed-in user, so each layer backs up the other. Never put the service-role key in this app, because it skips the security rules.
 4. `tests/db/migrations.test.ts` runs both migrations on a local in-memory Postgres. Run it again after any change to the SQL.
+5. For password reset: in Authentication, open **URL Configuration**. Set **Site URL** to the live address, and add these under **Redirect URLs**: `https://YOUR-LIVE-URL/auth/callback` and `http://localhost:3000/auth/callback`. Supabase's built-in email sender allows only a few emails an hour, which is enough for a demo.
 
 ## Integration
 

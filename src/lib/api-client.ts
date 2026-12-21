@@ -157,6 +157,18 @@ const demoAuthApi = {
     }
     return store.user;
   },
+  forgotPassword: async (email: string): Promise<void> => {
+    if (!email.trim()) {
+      throw new ApiClientError(400, 'Email is required.', 'validation_error', { email: 'Email is required.' });
+    }
+  },
+  resetPassword: async (password: string): Promise<void> => {
+    if (password.length < 8) {
+      throw new ApiClientError(400, 'Some fields are invalid.', 'validation_error', {
+        password: 'Password must be at least 8 characters.',
+      });
+    }
+  },
 };
 
 const demoListsApi = {
@@ -309,6 +321,10 @@ export const authApi = DEMO_MODE
         }),
       logout: () => request('/api/auth/logout', { method: 'POST' }),
       me: () => request<User>('/api/auth/me', { method: 'GET' }),
+      forgotPassword: (email: string) =>
+        request<void>('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ email }) }),
+      resetPassword: (password: string) =>
+        request<void>('/api/auth/reset', { method: 'POST', body: JSON.stringify({ password }) }),
     };
 
 export const listsApi = DEMO_MODE

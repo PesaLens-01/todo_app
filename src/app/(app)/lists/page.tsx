@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
 import { listsApi } from '@/lib/api-client';
 import type { TodoList } from '@/lib/types';
 import CreateListForm from '@/components/lists/CreateListForm';
@@ -20,8 +19,7 @@ export default function ListsPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await listsApi.getAll();
-      setLists(data);
+      setLists(await listsApi.getAll());
     } catch {
       setError('Failed to load lists.');
     } finally {
@@ -31,29 +29,9 @@ export default function ListsPage() {
 
   useEffect(() => {
     fetchLists();
-
-    const handleListsChanged = () => fetchLists();
-    window.addEventListener('lists:changed', handleListsChanged);
-    return () => window.removeEventListener('lists:changed', handleListsChanged);
   }, [fetchLists]);
 
   const totalOpen = lists.reduce((sum, l) => sum + l.open_count, 0);
-  const listsWithOpen = lists.filter((l) => l.open_count > 0).length;
-  const allClear = lists.filter((l) => l.open_count === 0).length;
-
-  const handleCreated = (list: TodoList) => {
-    setLists((prev) => [list, ...prev]);
-    window.dispatchEvent(new CustomEvent('lists:changed'));
-  };
-
-  const handleRenamed = (updated: TodoList) => {
-    setLists((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
-    window.dispatchEvent(new CustomEvent('lists:changed'));
-  };
-
-  const handleDeleteRequest = (list: TodoList) => {
-    setDeleteTarget(list);
-  };
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
@@ -62,9 +40,9 @@ export default function ListsPage() {
       await listsApi.remove(deleteTarget.id);
       setLists((prev) => prev.filter((l) => l.id !== deleteTarget.id));
       setDeleteTarget(null);
-      window.dispatchEvent(new CustomEvent('lists:changed'));
     } catch {
       setError('Failed to delete list.');
+      setDeleteTarget(null);
     } finally {
       setConfirmLoading(false);
     }
@@ -72,17 +50,17 @@ export default function ListsPage() {
 
   if (loading) {
     return (
-      <div className='flex flex-col items-center justify-center min-h-[400px] text-text-muted'>
-        Loading lists…
-      </div>
+      <p role='status' className='py-16 text-center font-serif italic text-ink-faint'>
+        Loading…
+      </p>
     );
   }
 
   if (error && lists.length === 0) {
     return (
-      <div className='flex flex-col items-center justify-center min-h-[400px] text-center px-6'>
-        <p className='text-accent-danger mb-4'>{error}</p>
-        <Button variant='primary' onClick={fetchLists}>
+      <div className='py-16 text-center'>
+        <p className='mb-4 italic text-accent'>{error}</p>
+        <Button variant='secondary' onClick={fetchLists}>
           Try again
         </Button>
       </div>
@@ -91,92 +69,36 @@ export default function ListsPage() {
 
   return (
     <div className='space-y-8'>
-      <div className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
-        <div>
-          <h1 className='text-xl font-bold text-text-primary'>My Lists</h1>
-          <p className='text-sm text-text-secondary'>
-            {lists.length} list{lists.length !== 1 ? 's' : ''} ·
-            {totalOpen} open task{totalOpen !== 1 ? 's' : ''}
-          </p>
-        </div>
-      </div>
+      <header>
+        <h1 className='font-serif text-5xl font-semibold tracking-tight'>Lists</h1>
+        <p aria-live='polite' className='mt-1 font-serif italic text-ink-soft'>
+          {lists.length} {lists.length === 1 ? 'list' : 'lists'}, {totalOpen} open{' '}
+          {totalOpen === 1 ? 'item' : 'items'}
+        </p>
+      </header>
 
-      <div className='grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6'>
-        <div
-          className='rounded-xl border border-border-card bg-bg-surface p-4 hover:border-border-active transition-colors group'
-        >
-          <div className='flex items-center gap-2 mb-1'>
-            <div className='w-6 h-6 rounded-md bg-amber-500 flex items-center justify-center text-[#060608] font-bold text-[10px]'>
-              <Plus size={14} />
-            </div>
-            <span className='text-xs font-semibold text-text-secondary uppercase tracking-wider'>
-              Total Lists
-            </span>
-          </div>
-          <div className='text-2xl font-bold font-mono text-text-primary'>{lists.length}</div>
-          <p className='text-[10px] text-text-muted mt-1'>active lists</p>
-        </div>
+      <CreateListForm onCreated={(list) => setLists((prev) => [list, ...prev])} />
 
-        <div
-          className='rounded-xl border border-border-card bg-bg-surface p-4 hover:border-border-active transition-colors group'
-        >
-          <div className='flex items-center gap-2 mb-1'>
-            <div className='w-6 h-6 rounded-md bg-amber-500 flex items-center justify-center text-[#060608] font-bold text-[10px]'>
-              <Plus size={14} />
-            </div>
-            <span className='text-xs font-semibold text-text-secondary uppercase tracking-wider'>
-              Open Tasks
-            </span>
-          </div>
-          <div className='text-2xl font-bold font-mono text-text-primary'>{totalOpen}</div>
-          <p className='text-[10px] text-text-muted mt-1'>across all lists</p>
-        </div>
-
-        <div
-          className='rounded-xl border border-border-card bg-bg-surface p-4 hover:border-border-active transition-colors group'
-        >
-          <div className='flex items-center gap-2 mb-1'>
-            <div className='w-6 h-6 rounded-md bg-rose-500 flex items-center justify-center text-[#060608] font-bold text-[10px]'>
-              <Plus size={14} />
-            </div>
-            <span className='text-xs font-semibold text-text-secondary uppercase tracking-wider'>
-              Lists with Open
-            </span>
-          </div>
-          <div className='text-2xl font-bold font-mono text-text-primary'>{listsWithOpen}</div>
-          <p className='text-[10px] text-text-muted mt-1'>need attention</p>
-        </div>
-
-        <div
-          className='rounded-xl border border-border-card bg-bg-surface p-4 hover:border-border-active transition-colors group'
-        >
-          <div className='flex items-center gap-2 mb-1'>
-            <div className='w-6 h-6 rounded-md bg-emerald-500 flex items-center justify-center text-[#060608] font-bold text-[10px]'>
-              <Plus size={14} />
-            </div>
-            <span className='text-xs font-semibold text-text-secondary uppercase tracking-wider'>
-              All Clear
-            </span>
-          </div>
-          <div className='text-2xl font-bold font-mono text-text-primary'>{allClear}</div>
-          <p className='text-[10px] text-text-muted mt-1'>completed</p>
-        </div>
-      </div>
-
-      <CreateListForm onCreated={handleCreated} />
+      {error && (
+        <p role='alert' className='text-sm italic text-accent'>
+          {error}
+        </p>
+      )}
 
       {lists.length === 0 ? (
-        <div className='flex flex-col items-center justify-center py-12 text-center text-text-muted'>
-          No lists yet — create your first list above.
-        </div>
+        <p className='py-10 text-center font-serif italic text-ink-faint'>
+          No lists yet. Name your first one above.
+        </p>
       ) : (
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+        <div className='space-y-3'>
           {lists.map((list) => (
             <ListCard
               key={list.id}
               list={list}
-              onRenamed={handleRenamed}
-              onDeleteRequest={handleDeleteRequest}
+              onRenamed={(updated) =>
+                setLists((prev) => prev.map((l) => (l.id === updated.id ? updated : l)))
+              }
+              onDeleteRequest={setDeleteTarget}
             />
           ))}
         </div>
@@ -185,10 +107,10 @@ export default function ListsPage() {
       <ConfirmModal
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        title='Delete list'
-        message={`Delete '${deleteTarget?.name ?? ''}' and all its items? This cannot be undone.`}
+        title='Delete this list?'
+        message={`“${deleteTarget?.name ?? ''}” and all its items will be gone for good.`}
         confirmLabel='Delete'
-        cancelLabel='Cancel'
+        cancelLabel='Keep it'
         loading={confirmLoading}
         onConfirm={handleConfirmDelete}
       />

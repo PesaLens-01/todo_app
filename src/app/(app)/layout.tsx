@@ -2,13 +2,15 @@ import Navbar from '@/components/layout/Navbar';
 
 export default function AppShellLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className='min-h-screen w-full flex items-stretch gap-6 px-6 py-5'>
-      <aside className='sticky top-0 h-[calc(100vh-2.5rem)] flex items-center shrink-0'>
-        <Navbar />
-      </aside>
-      <main className='flex-1 min-w-0 w-full flex flex-col py-4'>
-        <div className='w-full min-h-full'>{children}</div>
-      </main>
+    <div className='min-h-dvh'>
+      <a
+        href='#main'
+        className='sr-only rounded-full bg-ink px-4 py-2 text-paper focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50'
+      >
+        Skip to content
+      </a>
+      <Navbar />
+      <main id='main' tabIndex={-1} className='mx-auto focus:outline-none w-full max-w-2xl px-5 pb-24 pt-8 sm:pt-12'>{children}</main>
     </div>
   );
 }

@@ -112,12 +112,14 @@ export class FakeWorld {
   users: User[] = [];
   tables: Record<string, Row[]> = { lists: [], items: [] };
   currentUserId: string | null = null;
+  resetRequests: { email: string; redirectTo?: string }[] = [];
   private counter = 0;
 
   reset() {
     this.users = [];
     this.tables = { lists: [], items: [] };
     this.currentUserId = null;
+    this.resetRequests = [];
     this.counter = 0;
   }
 
@@ -189,6 +191,30 @@ export class FakeWorld {
         signOut: async () => {
           this.currentUserId = null;
           return { error: null };
+        },
+
+        resetPasswordForEmail: async (email: string, options?: { redirectTo?: string }) => {
+          this.resetRequests.push({ email, redirectTo: options?.redirectTo });
+          return { data: {}, error: null };
+        },
+
+        // Test codes look like "valid-<userId>"; anything else is an expired code.
+        exchangeCodeForSession: async (code: string) => {
+          const id = code.startsWith('valid-') ? code.slice(6) : null;
+          const user = this.users.find((u) => u.id === id);
+          if (!user) return failure({ code: 'flow_state_not_found', status: 400, message: 'Invalid code' });
+          this.currentUserId = user.id;
+          return success(user);
+        },
+
+        updateUser: async ({ password }: { password: string }) => {
+          const user = this.users.find((u) => u.id === this.currentUserId);
+          if (!user) return failure({ code: 'session_not_found', status: 401, message: 'Auth session missing!' });
+          if (user.password === password) {
+            return failure({ code: 'same_password', status: 422, message: 'New password should be different' });
+          }
+          user.password = password;
+          return success(user);
         },
 
         getUser: async () => {

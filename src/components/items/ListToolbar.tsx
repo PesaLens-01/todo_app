@@ -13,78 +13,33 @@ export interface ListToolbarProps {
   onClearCompleted: () => void;
 }
 
-const ListToolbar = ({
-  filter,
-  onFilterChange,
-  counts,
-  clearing,
-  onClearCompleted,
-}: ListToolbarProps) => {
-  const tabLabel = (key: Filter) => {
-    switch (key) {
-      case 'all':
-        return `All (${counts.all})`;
-      case 'open':
-        return `Open (${counts.open})`;
-      case 'done':
-        return `Done (${counts.done})`;
-    }
-  };
+const LABELS: Record<Filter, string> = { all: 'All', open: 'Open', done: 'Done' };
 
-  const isActive = (key: Filter) => filter === key;
-
-  const tabClass = (key: Filter) =>
-    `flex-1 py-2.5 rounded-lg text-xs font-medium transition-colors ${
-      isActive(key)
-        ? 'bg-bg-glass-active text-accent-amber border border-accent-amber/30'
-        : 'text-text-secondary hover:text-text-primary hover:bg-bg-elevated'
-    }`;
-
+const ListToolbar = ({ filter, onFilterChange, counts, clearing, onClearCompleted }: ListToolbarProps) => {
   return (
-    <div className='rounded-lg border border-border-card bg-bg-glass p-1 flex flex-col sm:flex-row gap-1'>
-      <div className='flex-1 flex sm:justify-between'>
-        <button
-          type='button'
-          role='tab'
-          aria-pressed={isActive('all')}
-          onClick={() => onFilterChange('all')}
-          className={tabClass('all')}
-        >
-          {tabLabel('all')}
-        </button>
-        <button
-          type='button'
-          role='tab'
-          aria-pressed={isActive('open')}
-          onClick={() => onFilterChange('open')}
-          className={tabClass('open')}
-        >
-          {tabLabel('open')}
-        </button>
-        <button
-          type='button'
-          role='tab'
-          aria-pressed={isActive('done')}
-          onClick={() => onFilterChange('done')}
-          className={tabClass('done')}
-        >
-          {tabLabel('done')}
-        </button>
+    <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
+      <div role='group' aria-label='Filter items' className='flex gap-1 rounded-full bg-paper-sunk p-1'>
+        {(Object.keys(LABELS) as Filter[]).map((key) => {
+          const active = filter === key;
+          return (
+            <button
+              key={key}
+              type='button'
+              aria-pressed={active}
+              onClick={() => onFilterChange(key)}
+              className={`min-h-10 whitespace-nowrap rounded-full px-3 text-sm transition ${
+                active ? 'bg-card font-semibold text-ink shadow-card ring-1 ring-rule' : 'text-ink-soft hover:text-ink'
+              }`}
+            >
+              {LABELS[key]} <span className='font-serif italic text-ink-faint'>{counts[key]}</span>
+            </button>
+          );
+        })}
       </div>
       {counts.done > 0 && (
-        <div className='flex-1 flex justify-end sm:justify-start'>
-          <Button
-            type='button'
-            variant='danger'
-            size='sm'
-            disabled={clearing}
-            loading={clearing}
-            onClick={onClearCompleted}
-            className='h-10 px-3'
-          >
-            Clear Completed
-          </Button>
-        </div>
+        <Button type='button' variant='danger' size='xs' aria-label='Clear completed items' disabled={clearing} loading={clearing} onClick={onClearCompleted}>
+          Clear completed
+        </Button>
       )}
     </div>
   );

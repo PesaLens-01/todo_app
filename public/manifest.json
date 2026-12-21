@@ -1,9 +1,9 @@
 {
-  "name": "Obsidian Todo — Task Control",
-  "short_name": "Obsidian",
+  "name": "Todo",
+  "short_name": "Todo",
   "start_url": "/lists",
   "display": "standalone",
-  "background_color": "#060608",
-  "theme_color": "#060608",
+  "background_color": "#f7f3ea",
+  "theme_color": "#f7f3ea",
   "orientation": "portrait-primary"
 }
